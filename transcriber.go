@@ -72,6 +72,7 @@ func ObtenerTranscripcion(input string) (*Transcripcion, error) {
 }
 
 func normalizarRuta(input string) string {
+	input = limpiarRuta(input)
 	if !strings.HasPrefix(strings.ToLower(input), "file://") {
 		return input
 	}
@@ -432,4 +433,38 @@ func recortarTranscripcion(t *Transcripcion, inicio, fin float64) *Transcripcion
 	}
 	nueva.Texto = strings.TrimSpace(sb.String())
 	return nueva
+}
+
+// ImportarTranscripcionArchivo lee un .srt / .vtt / .json y lo convierte a
+// *Transcripcion. Útil cuando ya tienes los subtítulos hechos (p.ej. bajados
+// de YouTube con yt-dlp) y quieres saltarte Whisper y seguir el pipeline.
+func ImportarTranscripcionArchivo(ruta string) (*Transcripcion, error) {
+	ruta = limpiarRuta(ruta)
+	data, err := os.ReadFile(ruta)
+	if err != nil {
+		return nil, err
+	}
+	ext := strings.ToLower(filepath.Ext(ruta))
+	var t *Transcripcion
+	switch ext {
+	case ".srt":
+		t = parsearSRT(string(data))
+	case ".vtt":
+		t = parsearVTT(string(data))
+	case ".json":
+		var tt Transcripcion
+		if err := json.Unmarshal(data, &tt); err != nil {
+			return nil, fmt.Errorf("JSON inválido: %w", err)
+		}
+		t = &tt
+	default:
+		return nil, fmt.Errorf("formato no soportado: %s (usa .srt, .vtt o .json)", ext)
+	}
+	if t == nil || len(t.Segmentos) == 0 {
+		return nil, fmt.Errorf("sin segmentos en %s", filepath.Base(ruta))
+	}
+	if t.Idioma == "" {
+		t.Idioma = "es"
+	}
+	return t, nil
 }

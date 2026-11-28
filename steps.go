@@ -20,6 +20,14 @@ import (
 const delayEntreChunks = 2 * time.Minute
 
 func doTranscribe(source, outDir string) bool {
+	// ── NUEVO: ¿importar transcripción existente en lugar de transcribir? ──
+	fmt.Println()
+	fmt.Println(ui.Col(ui.Gray,
+		"  💡 Si ya tienes la transcripción (.srt/.vtt/.json) puedes importarla y saltarte Whisper."))
+	if ui.Ask("¿Importar transcripción existente? (s/N)") == "s" {
+		return importarTranscripcionExistente(outDir)
+	}
+
 	ui.Ask("🎙️  Transcribiendo: " + source)
 	t, err := ObtenerTranscripcion(source)
 	if err != nil {
@@ -45,6 +53,42 @@ func doTranscribe(source, outDir string) bool {
 
 	abs, _ := filepath.Abs(out)
 	ui.OKLn(fmt.Sprintf("%d segmentos → %s", len(t.Segmentos), abs))
+	return true
+}
+
+// importarTranscripcionExistente lee un .srt/.vtt/.json y lo guarda como
+// outDir/transcripcion.json. Devuelve false si algo falla (para que el
+// usuario pueda reintentar o correr la transcripción normal).
+func importarTranscripcionExistente(outDir string) bool {
+	p := limpiarRuta(ui.Ask("Ruta al archivo (.srt / .vtt / .json)"))
+	if p == "" {
+		ui.ErrLn("ruta vacía")
+		return false
+	}
+	if !ui.Exists(p) {
+		ui.ErrLn("archivo no encontrado: " + p)
+		return false
+	}
+
+	fmt.Println(ui.Col(ui.Gray, "  ⏳ Importando "+filepath.Base(p)+"..."))
+	t, err := ImportarTranscripcionArchivo(p)
+	if err != nil {
+		ui.ErrLn("importando: " + err.Error())
+		return false
+	}
+
+	data, err := json.MarshalIndent(t, "", "  ")
+	if err != nil {
+		ui.ErrLn("JSON: " + err.Error())
+		return false
+	}
+	out := filepath.Join(outDir, "transcripcion.json")
+	if err := os.WriteFile(out, data, 0644); err != nil {
+		ui.ErrLn("guardando " + out + ": " + err.Error())
+		return false
+	}
+	abs, _ := filepath.Abs(out)
+	ui.OKLn(fmt.Sprintf("%d segmentos importados → %s", len(t.Segmentos), abs))
 	return true
 }
 

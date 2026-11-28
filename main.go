@@ -30,9 +30,11 @@ func main() {
 
 	for {
 		imprimirMenu()
-		opt := ui.Ask("Elige una opción")
+		opt := strings.ToLower(ui.Ask("Elige una opción"))
 
 		switch opt {
+
+		// ───────── 🚀 PIPELINE ─────────
 		case "1":
 			doTranscribe(source, outDir)
 		case "2":
@@ -70,55 +72,68 @@ func main() {
 				break
 			}
 			doClips(source, outDir)
+
+		// ───────── 🛠️ HERRAMIENTAS DE EDICIÓN ─────────
 		case "8":
-			showStatus(outDir)
+			doVertical(outDir)
 		case "9":
-			source = ui.Ask("Nueva ruta/URL")
-			_ = os.WriteFile(sourcePath, []byte(source), 0644)
-			ui.OKLn("Origen actualizado → " + source)
+			doMusicVideo(outDir)
 		case "10":
+			doSubtitulosSolo(outDir)
+		case "11":
+			doTextoPantalla(outDir)
+		case "12":
+			doWatermark(outDir)
+		case "13":
+			doChromaWatermark(outDir)
+		case "14":
+			doEndCard(outDir)
+		case "15":
+			doEndVideo(outDir)
+
+		// ───────── 🎬 CROP Y FORMATO ─────────
+		case "16":
+			configurarPlataforma()
+		case "17":
 			SeguirTexto = !SeguirTexto
 			if SeguirTexto {
 				ui.OKLn("Crop ahora SIGUE texto en pantalla (además de caras)")
 			} else {
 				fmt.Println(ui.Col(ui.Gray, "  ⏹️  Crop ahora solo sigue caras (no persigue texto)"))
 			}
-		case "11":
-			doMusicVideo(outDir)
-		case "12":
-			doVertical(outDir)
-		case "13":
-			doWatermark(outDir)
-		case "14":
-			configurarEndCard()
-		case "15":
-			doEndCard(outDir)
-		case "16":
+		case "18":
 			CropHibrido = !CropHibrido
 			if CropHibrido {
 				ui.OKLn("Crop HÍBRIDO ON: cara → 9:16, sin cara → 4:5 + blur")
 			} else {
 				fmt.Println(ui.Col(ui.Gray, "  ⏹️  Crop 9:16 puro (siempre siguiendo caras)"))
 			}
-		case "17":
-			configurarSubtitulos()
-		case "18":
-			configurarCropHorizontal()
 		case "19":
-			configurarTamanoVertical()
+			configurarCropHorizontal()
 		case "20":
-			doSubtitulosSolo(outDir)
+			configurarTamanoVertical()
+
+		// ───────── 🎨 ESTILO Y FINALES ─────────
 		case "21":
-			configurarPlataforma()
+			configurarSubtitulos()
 		case "22":
-			configurarEndVideo(outDir)
+			configurarEndCard()
 		case "23":
-			doEndVideo(outDir)
+			configurarEndVideo(outDir)
+
+		// ───────── ⚙️ SISTEMA ─────────
 		case "24":
+			showStatus(outDir)
+		case "25":
+			source = ui.Ask("Nueva ruta/URL")
+			_ = os.WriteFile(sourcePath, []byte(source), 0644)
+			ui.OKLn("Origen actualizado → " + source)
+		case "0", "q", "salir":
 			fmt.Println()
 			fmt.Println(ui.Col(ui.Cyan, "  👋  Adiós"))
 			fmt.Println()
 			return
+
 		default:
 			ui.ErrLn("Opción inválida: " + opt)
 		}

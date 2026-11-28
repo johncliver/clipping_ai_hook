@@ -3,8 +3,16 @@ package main
 import (
 	"fmt"
 	"path/filepath"
+	"strings"
 
 	"clipping_ia_hook/internal/ui"
+)
+
+// Colores extra para distinguir secciones (códigos ANSI).
+const (
+	colMagenta = "\x1b[35m"
+	colBlue    = "\x1b[34m"
+	colOrange  = "\x1b[38;5;208m"
 )
 
 func imprimirCabecera(source, outDir string) {
@@ -43,91 +51,83 @@ func estadoSubtitulos() string {
 		icono, SubsPosicion, SubsMargenV, SubsTamaño)
 }
 
-func imprimirMenu() {
+// ───────────────────────── helpers del menú ─────────────────────────
+
+func menuSeccion(color, icono, titulo string) {
 	fmt.Println()
-	fmt.Println(ui.Col(ui.Cyan, ui.Rule))
-
-	filaAccion("1", "Transcribir", "transcripcion.json")
-	filaAccion("2", "Caras", "caras.json")
-	filaAccion("3", "Texto en pantalla", "texto.json")
-	filaAccion("4", "Prompt", "prompt_deepseek.txt")
-	filaAccion("5", "DeepSeek", "respuesta_deepseek.txt")
-	filaAccion("6", "Generar clips", "clip_XX.mp4")
-
-	fmt.Printf("  %s)  %s\n",
-		ui.Col(ui.Yellow+ui.Bold, fmt.Sprintf("%2s", "7")),
-		ui.Col(ui.Green, "Pipeline completo  (1→2→3→4→5→6)"))
-
-	fmt.Println(ui.Col(ui.Gray, ui.Rule))
-
-	fmt.Printf("  %s)  %s\n",
-		ui.Col(ui.Yellow+ui.Bold, fmt.Sprintf("%2s", "8")),
-		ui.Col(ui.White, "Ver estado"))
-	fmt.Printf("  %s)  %s\n",
-		ui.Col(ui.Yellow+ui.Bold, fmt.Sprintf("%2s", "9")),
-		ui.Col(ui.White, "Cambiar origen"))
-	fmt.Printf("  %s)  %s  %s\n",
-		ui.Col(ui.Yellow+ui.Bold, "10"),
-		ui.Col(ui.White, "Seguir texto en crop"),
-		ui.Estado(SeguirTexto))
-	fmt.Printf("  %s)  %s\n",
-		ui.Col(ui.Yellow+ui.Bold, "11"),
-		ui.Col(ui.Green, "Crear video con música/audio"))
-	fmt.Printf("  %s)  %s\n",
-		ui.Col(ui.Yellow+ui.Bold, "12"),
-		ui.Col(ui.Green, "Horizontal → Vertical (1080x1920)"))
-	fmt.Printf("  %s)  %s\n",
-		ui.Col(ui.Yellow+ui.Bold, "13"),
-		ui.Col(ui.Green, "Marca de agua a clips/videos"))
-	fmt.Printf("  %s)  %s  %s\n",
-		ui.Col(ui.Yellow+ui.Bold, "14"),
-		ui.Col(ui.White, "End card en clips"),
-		ui.Estado(EndCardImagen != ""))
-	fmt.Printf("  %s)  %s\n",
-		ui.Col(ui.Yellow+ui.Bold, "15"),
-		ui.Col(ui.Green, "Añadir end card a clips existentes"))
-	fmt.Printf("  %s)  %s  %s\n",
-		ui.Col(ui.Yellow+ui.Bold, "16"),
-		ui.Col(ui.White, "Crop híbrido (cara/blur)"),
-		ui.Estado(CropHibrido))
-	fmt.Printf("  %s)  %s  %s\n",
-		ui.Col(ui.Yellow+ui.Bold, "17"),
-		ui.Col(ui.White, "Posición de subtítulos"),
-		ui.Estado(SubsPosicion != "bottom"))
-	fmt.Printf("  %s)  %s %s\n",
-		ui.Col(ui.Yellow+ui.Bold, "18"),
-		ui.Col(ui.White, "Tamaño crop horizontal (blur)"),
-		ui.Col(ui.Gray, CropHorizontalPreset))
-	fmt.Printf("  %s)  %s %s\n",
-		ui.Col(ui.Yellow+ui.Bold, "19"),
-		ui.Col(ui.White, "Tamaño de salida (vertical)"),
-		ui.Col(ui.Gray, TamanoVerticalPreset))
-	fmt.Printf("  %s)  %s\n",
-		ui.Col(ui.Yellow+ui.Bold, "20"),
-		ui.Col(ui.Green, "Subtítulos .ass desde transcripción (color karaoke configurable)"))
-	fmt.Printf("  %s)  %s  %s\n",
-		ui.Col(ui.Yellow+ui.Bold, "21"),
-		ui.Col(ui.White, "Plataforma de destino"),
-		ui.Col(ui.Gray, plataformaActual.Nombre()))
-	fmt.Printf("  %s)  %s  %s\n",
-		ui.Col(ui.Yellow+ui.Bold, "22"),
-		ui.Col(ui.White, "End video en clips"),
-		ui.Estado(EndVideoPath != ""))
-	fmt.Printf("  %s)  %s\n",
-		ui.Col(ui.Yellow+ui.Bold, "23"),
-		ui.Col(ui.Green, "Añadir end video a clips existentes"))
-	fmt.Printf("  %s)  %s\n",
-		ui.Col(ui.Yellow+ui.Bold, "24"),
-		ui.Col(ui.Red, "Salir"))
-	fmt.Println(ui.Col(ui.Cyan, ui.Rule))
+	fmt.Println("  " + ui.Col(color+ui.Bold, "┏━ "+icono+"  "+titulo))
 }
 
-func filaAccion(num, accion, archivo string) {
-	fmt.Printf("  %s)  %s %s %s\n",
-		ui.Col(ui.Yellow+ui.Bold, fmt.Sprintf("%2s", num)),
-		ui.Col(ui.White, fmt.Sprintf("%-22s", accion)),
-		ui.Col(ui.Dim, "→"),
-		ui.Col(ui.Gray, archivo))
+func menuCierre(color string) {
+	fmt.Println("  " + ui.Col(color, "┗"+strings.Repeat("━", 50)))
+}
+
+// menuFila imprime una opción: ┃  7 › Texto   extra
+func menuFila(color, num, texto, extra string) {
+	linea := "  " + ui.Col(color, "┃") + "  " +
+		ui.Col(color+ui.Bold, fmt.Sprintf("%2s", num)) +
+		ui.Col(ui.Dim, " ›") + " " +
+		ui.Col(ui.White, fmt.Sprintf("%-38s", texto))
+	if extra != "" {
+		linea += " " + extra
+	}
+	fmt.Println(linea)
+}
+
+// filaAccion: paso del pipeline con el archivo que produce.
+func filaAccion(color, num, accion, archivo string) {
+	menuFila(color, num, accion, ui.Col(ui.Dim, "→ ")+ui.Col(ui.Gray, archivo))
+}
+
+// ───────────────────────────── menú ─────────────────────────────
+
+func imprimirMenu() {
+	// 🚀 PIPELINE
+	menuSeccion(ui.Green, "🚀", "PIPELINE")
+	filaAccion(ui.Green, "1", "Transcribir / importar", "transcripcion.json")
+	filaAccion(ui.Green, "2", "Caras", "caras.json")
+	filaAccion(ui.Green, "3", "Texto en pantalla (detección)", "texto.json")
+	filaAccion(ui.Green, "4", "Prompt", "prompt_deepseek.txt")
+	filaAccion(ui.Green, "5", "DeepSeek", "respuesta_deepseek.txt")
+	filaAccion(ui.Green, "6", "Generar clips", "clip_XX.mp4")
+	menuFila(ui.Green, "7", "Pipeline completo", ui.Col(ui.Green+ui.Bold, "1→2→3→4→5→6"))
+	menuCierre(ui.Green)
+
+	// 🛠️ HERRAMIENTAS DE EDICIÓN
+	menuSeccion(ui.Cyan, "🛠️ ", "HERRAMIENTAS DE EDICIÓN")
+	menuFila(ui.Cyan, "8", "Horizontal → Vertical", ui.Col(ui.Gray, "1080x1920"))
+	menuFila(ui.Cyan, "9", "Crear video con música/audio", "")
+	menuFila(ui.Cyan, "10", "Subtítulos .ass desde transcripción", "")
+	menuFila(ui.Cyan, "11", "Texto en pantalla (color/fuente/posición)", "")
+	menuFila(ui.Cyan, "12", "Marca de agua a clips/videos", "")
+	menuFila(ui.Cyan, "13", "Marca de agua verde (chroma)", "")
+	menuFila(ui.Cyan, "14", "Añadir end card a clips existentes", "")
+	menuFila(ui.Cyan, "15", "Añadir end video a clips existentes", "")
+	menuCierre(ui.Cyan)
+
+	// 🎬 CROP Y FORMATO
+	menuSeccion(colMagenta, "🎬", "CROP Y FORMATO")
+	menuFila(colMagenta, "16", "Plataforma de destino", ui.Col(ui.Gray, plataformaActual.Nombre()))
+	menuFila(colMagenta, "17", "Seguir texto en crop", ui.Estado(SeguirTexto))
+	menuFila(colMagenta, "18", "Crop híbrido (cara/blur)", ui.Estado(CropHibrido))
+	menuFila(colMagenta, "19", "Tamaño crop horizontal (blur)", ui.Col(ui.Gray, CropHorizontalPreset))
+	menuFila(colMagenta, "20", "Tamaño de salida (vertical)", ui.Col(ui.Gray, TamanoVerticalPreset))
+	menuCierre(colMagenta)
+
+	// 🎨 ESTILO Y FINALES
+	menuSeccion(colOrange, "🎨", "ESTILO Y FINALES")
+	menuFila(colOrange, "21", "Posición de subtítulos", ui.Estado(SubsPosicion != "bottom"))
+	menuFila(colOrange, "22", "End card en clips", ui.Estado(EndCardImagen != ""))
+	menuFila(colOrange, "23", "End video en clips", ui.Estado(EndVideoPath != ""))
+	menuCierre(colOrange)
+
+	// ⚙️ SISTEMA
+	menuSeccion(colBlue, "⚙️ ", "SISTEMA")
+	menuFila(colBlue, "24", "Ver estado", "")
+	menuFila(colBlue, "25", "Cambiar origen", "")
+	menuFila(ui.Red, "0", "Salir", "")
+	menuCierre(colBlue)
+	fmt.Println()
 }
 
 // configurarPlataforma cambia el tope duro de duración por clip.

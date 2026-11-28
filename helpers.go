@@ -88,3 +88,11 @@ func listarChunks(outDir string) []string {
 func readFile(p string) ([]byte, error) {
 	return os.ReadFile(p)
 }
+
+// limpiarRuta quita espacios y comillas (simples o dobles) que Windows
+// agrega al copiar/arrastrar una ruta.
+func limpiarRuta(s string) string {
+	s = strings.TrimSpace(s)
+	s = strings.Trim(s, `"'`)
+	return strings.TrimSpace(s)
+}
